@@ -1,0 +1,13 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+# downloaded model weights and datasets (scripted, never committed)
+weights/
+data/raw/
+*.safetensors
+*.bin
+.env

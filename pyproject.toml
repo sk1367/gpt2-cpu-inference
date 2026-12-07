@@ -1,0 +1,37 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "gpt2cpu"
+version = "0.1.0"
+description = "GPT-2 text generation on a laptop CPU: KV-cache and int8 weights, benchmarked against a naive baseline"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+authors = [{ name = "Solomon Kashif" }]
+dependencies = [
+    "torch>=2.4",
+    "numpy",
+    "safetensors",
+    "huggingface_hub",
+    "tiktoken",
+]
+
+[project.optional-dependencies]
+# transformers is only used as a reference implementation in tests and benchmarks
+dev = ["pytest", "ruff", "transformers", "matplotlib"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["weights: needs the real GPT-2 weights downloaded (skipped in CI)"]
