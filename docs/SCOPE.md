@@ -52,7 +52,7 @@ Training or fine-tuning, GPUs, batching, larger GPT-2 sizes (possible stretch: g
 
 ## Data and licences
 
-- GPT-2 weights: OpenAI, MIT licence, downloaded from Hugging Face (`openai-community/gpt2`) by script, never committed.
+- GPT-2 weights: OpenAI, MIT licence, downloaded from Hugging Face (`openai-community/gpt2`) by `python -m gpt2cpu download`, never committed.
 - WikiText-2: Salesforce, CC BY-SA 3.0, downloaded by script, never committed.
 
 ## Plan
