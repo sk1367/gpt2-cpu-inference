@@ -10,17 +10,32 @@ readme = "README.md"
 requires-python = ">=3.11"
 license = { text = "MIT" }
 authors = [{ name = "Solomon Kashif" }]
+keywords = ["gpt-2", "inference", "kv-cache", "quantization", "int8", "cpu", "benchmark"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
 dependencies = [
     "torch>=2.4",
     "numpy",
     "safetensors",
     "huggingface_hub",
     "tiktoken",
+    "pyarrow",
+    "matplotlib",
 ]
 
 [project.optional-dependencies]
 # transformers is only used as a reference implementation in tests and benchmarks
-dev = ["pytest", "ruff", "transformers", "matplotlib"]
+dev = ["pytest", "pytest-cov", "ruff", "transformers", "pre-commit"]
+
+[project.urls]
+Repository = "https://github.com/sk1367/gpt2-cpu-inference"
+
+[project.scripts]
+gpt2cpu = "gpt2cpu.__main__:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
@@ -34,4 +49,5 @@ select = ["E", "F", "I", "B", "UP"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+addopts = "-ra"
 markers = ["weights: needs the real GPT-2 weights downloaded (skipped in CI)"]

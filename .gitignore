@@ -11,3 +11,8 @@ data/raw/
 *.safetensors
 *.bin
 .env
+
+# benchmark scratch output (final results in results/ are committed)
+results/scratch/
+.coverage
+htmlcov/
