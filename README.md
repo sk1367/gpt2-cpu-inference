@@ -95,9 +95,9 @@ Measurement rules: fixed thread count, laptop on mains power, 3 warm-up runs the
 
 ## Decisions
 
-- **Write the model from scratch instead of patching Hugging Face**, so each optimisation is isolated, testable and my own code.
+- **Write the model from scratch instead of patching Hugging Face**, so each optimisation is a from-scratch implementation that can be isolated and tested.
 - **Hugging Face as a test oracle, not a competitor**, because matching its logits to 1e-4 is the cheapest proof the from-scratch model is right.
-- **Hand-written int8 and PyTorch's built-in int8 side by side**, to separate the effect of smaller weights (C) from the effect of integer matmul kernels (D).
+- **A from-scratch int8 scheme and PyTorch's built-in int8 side by side**, to separate the effect of smaller weights (C) from the effect of integer matmul kernels (D).
 - **Per-output-channel scales for int8**, because one scale per tensor lets a single large weight crush the precision of all the others.
 - **Median and IQR, not mean and standard deviation**, because one slow run caused by the operating system should not move the headline number.
 - **CI on a tiny random model**, so tests run in seconds without downloading 550 MB; real-weight tests are marked and run locally.

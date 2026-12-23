@@ -36,3 +36,5 @@ jobs:
         run: ruff format --check .
       - name: Tests (tiny random model; real-weight tests are skipped)
         run: pytest -m "not weights" -q --cov=gpt2cpu --cov-report=term-missing
+      - name: Benchmark smoke test (tiny model, every variant in its own process)
+        run: python -m gpt2cpu bench --tiny --out-dir /tmp/bench
