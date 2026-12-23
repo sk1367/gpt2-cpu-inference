@@ -93,6 +93,7 @@ def run_quality(
     max_tokens: int | None = None,
     reference=None,
     progress: bool = False,
+    variants: list[str] | None = None,
 ) -> list[dict]:
     """Perplexity, agreement with variant A and logit error for every variant.
 
@@ -109,6 +110,8 @@ def run_quality(
 
     rows, ppl_cache = [], {}
     for name, variant in VARIANTS.items():
+        if variants is not None and name not in variants:
+            continue
         if progress:
             print(f"[quality] {variant.label}", flush=True)
         _, model = build(name, cfg, state)
@@ -135,7 +138,10 @@ def run_quality(
         from gpt2cpu.reference import reference_logits
 
         ref_logits = reference_logits(reference, probe)
-        rows[0]["max_logit_diff_vs_hf"] = (base_logits - ref_logits).abs().max().item()
+        hf_diff = (base_logits - ref_logits).abs().max().item()
+        for r in rows:
+            if r["variant"] in ("naive", "kv-cache"):
+                r["max_logit_diff_vs_hf"] = hf_diff
         if progress:
             print("[quality] Hugging Face reference", flush=True)
 

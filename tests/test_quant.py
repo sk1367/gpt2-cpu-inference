@@ -63,3 +63,10 @@ def test_both_int8_models_stay_close_to_fp32():
     for q in (quantise_own(m), quantise_torch(m)):
         rel = (q(ids) - ref).norm() / ref.norm()
         assert rel < 0.05
+
+
+def test_torch_per_channel_uses_per_channel_scales():
+    q = quantise_torch(_model(), per_channel=True)
+    assert "per_channel" in str(q.h[0].attn.c_attn.weight().qscheme())
+    d = quantise_torch(_model())
+    assert "per_tensor" in str(d.h[0].attn.c_attn.weight().qscheme())

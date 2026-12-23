@@ -97,10 +97,11 @@ def write_report(results_dir: Path = RESULTS_DIR, img_dir: Path = Path("docs/img
 
     text = "# Results\n\n" + machine_line(bench["environment"]) + "\n\n"
     text += results_table(bench, quality) + "\n"
-    if quality and "max_logit_diff_vs_hf" in quality["rows"][0]:
+    fp32 = [r for r in (quality or {}).get("rows", []) if "max_logit_diff_vs_hf" in r]
+    if fp32:
         text += (
             "\nfp32 logits differ from Hugging Face by at most "
-            f"{quality['rows'][0]['max_logit_diff_vs_hf']:.2e}.\n"
+            f"{fp32[0]['max_logit_diff_vs_hf']:.2e}.\n"
         )
     out = results_dir / "RESULTS.md"
     out.write_text(text)

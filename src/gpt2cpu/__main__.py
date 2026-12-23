@@ -6,7 +6,7 @@ from pathlib import Path
 
 from gpt2cpu.paths import DATA_DIR, RESULTS_DIR, WEIGHTS_DIR
 
-VARIANT_NAMES = ["naive", "kv-cache", "int8-own", "int8-torch"]
+VARIANT_NAMES = ["naive", "kv-cache", "int8-own", "int8-torch", "int8-torch-pc"]
 
 
 def _cmd_download(args: argparse.Namespace) -> None:
@@ -78,11 +78,39 @@ def _cmd_quality(args: argparse.Namespace) -> None:
         wikitext_ids(args.wikitext),
         [tokenizer.encode(p) for p in AGREEMENT_PROMPTS],
         max_tokens=args.max_tokens,
-        reference=reference,
+        reference=reference if args.reference else None,
         progress=True,
+        variants=args.variants,
     )
+    out = Path(args.out_dir) / "quality.json"
     env = environment() | {"max_tokens": args.max_tokens, "window": 1024, "stride": 512}
-    print(f"results -> {write_results(Path(args.out_dir) / 'quality.json', rows, env)}")
+    if args.merge and out.exists():
+        from gpt2cpu.stats import read_results
+
+        old = read_results(out)
+        new = {r["variant"]: r for r in rows}
+        kept = [r for r in old["rows"] if r["variant"] not in new]
+        order = [*VARIANT_NAMES, "reference"]
+        rows = sorted(kept + rows, key=lambda r: order.index(r["variant"]))
+        env = old["environment"] | {"merged_" + v: env["timestamp"] for v in new}
+    print(f"results -> {write_results(out, rows, env)}")
+
+
+def _cmd_diagnose(args: argparse.Namespace) -> None:
+    from gpt2cpu.config import GPT2Config
+    from gpt2cpu.diagnose import layer_stats, summary
+    from gpt2cpu.model import GPT2
+    from gpt2cpu.quality import wikitext_ids
+    from gpt2cpu.stats import environment, write_results
+    from gpt2cpu.weights import load_state
+
+    cfg = GPT2Config.from_hf_json(Path(args.weights) / "config.json")
+    model = GPT2(cfg, load_state(args.weights, cfg))
+    ids = wikitext_ids(args.wikitext)[: args.tokens]
+    rows = layer_stats(model, ids)
+    print(summary(rows))
+    out = write_results(Path(args.out_dir) / "diagnose.json", rows, environment())
+    print(f"results -> {out}")
 
 
 def _cmd_report(args: argparse.Namespace) -> None:
@@ -129,10 +157,22 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("quality", help="perplexity, agreement with naive and logit error")
     p.add_argument("--wikitext", default=str(DATA_DIR / "wikitext-2-raw-test.txt"))
     p.add_argument("--max-tokens", type=int, help="score only the first N tokens (quick check)")
+    p.add_argument("--variants", nargs="+", default=VARIANT_NAMES, choices=VARIANT_NAMES)
+    p.add_argument("--no-reference", dest="reference", action="store_false",
+                   help="skip the Hugging Face perplexity run")  # fmt: skip
+    p.add_argument("--merge", action="store_true",
+                   help="update these variants' rows in an existing quality.json")  # fmt: skip
     p.add_argument("--threads", type=int)
     p.add_argument("--weights", default=str(WEIGHTS_DIR))
     p.add_argument("--out-dir", default=str(RESULTS_DIR))
     p.set_defaults(func=_cmd_quality)
+
+    p = sub.add_parser("diagnose", help="per-layer weight and activation outlier statistics")
+    p.add_argument("--wikitext", default=str(DATA_DIR / "wikitext-2-raw-test.txt"))
+    p.add_argument("--tokens", type=int, default=1024)
+    p.add_argument("--weights", default=str(WEIGHTS_DIR))
+    p.add_argument("--out-dir", default=str(RESULTS_DIR))
+    p.set_defaults(func=_cmd_diagnose)
 
     p = sub.add_parser("report", help="results table and charts from the results files")
     p.add_argument("--out-dir", default=str(RESULTS_DIR))

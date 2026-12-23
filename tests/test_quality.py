@@ -48,7 +48,7 @@ def test_run_quality_rows():
     text = torch.randint(0, TINY.vocab_size, (200,))
     prompts = [torch.tensor([1, 2, 3]), torch.tensor([4, 5])]
     rows = {r["variant"]: r for r in run_quality(TINY, state, text, prompts, new_tokens=8)}
-    assert set(rows) == {"naive", "kv-cache", "int8-own", "int8-torch"}
+    assert set(rows) == {"naive", "kv-cache", "int8-own", "int8-torch", "int8-torch-pc"}
     assert rows["kv-cache"]["prompts_identical_to_naive"] == 2
     assert rows["kv-cache"]["perplexity"] == rows["naive"]["perplexity"]
     assert rows["kv-cache"]["max_logit_diff_vs_naive"] < 1e-4

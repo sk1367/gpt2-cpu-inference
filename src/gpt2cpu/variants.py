@@ -33,6 +33,10 @@ def _torch(model: GPT2) -> GPT2:
     return quantise_torch(model, inplace=True)
 
 
+def _torch_pc(model: GPT2) -> GPT2:
+    return quantise_torch(model, inplace=True, per_channel=True)
+
+
 VARIANTS: dict[str, Variant] = {
     v.name: v
     for v in [
@@ -40,6 +44,9 @@ VARIANTS: dict[str, Variant] = {
         Variant("kv-cache", "B. KV-cache fp32", cached=True, build=_same),
         Variant("int8-own", "C. KV-cache + own int8", cached=True, build=_own),
         Variant("int8-torch", "D. KV-cache + PyTorch int8", cached=True, build=_torch),
+        Variant(
+            "int8-torch-pc", "E. KV-cache + PyTorch int8, per-channel", cached=True, build=_torch_pc
+        ),
     ]
 }
 
