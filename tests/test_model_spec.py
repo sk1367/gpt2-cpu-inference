@@ -1,24 +1,16 @@
-"""Correctness spec for the from-scratch model.
+"""Correctness spec for the from-scratch model, checked against Hugging Face.
 
-These tests are skipped until src/gpt2cpu/model.py exists. They pin the behaviour,
-not the internals: logits must match Hugging Face, and every generation strategy
-must produce the same greedy tokens as the naive one.
-
-Expected interface (change the tests if the design ends up different):
-    GPT2(cfg, state)                       build from load_state() output
-    model(ids) -> logits                   ids 1-D, logits (seq_len, vocab_size)
-    generate_naive(model, ids, n) -> ids   prompt plus n greedy tokens, 1-D
-    generate_cached(model, ids, n) -> ids  same, with a KV-cache
+These pin behaviour, not internals: logits must match Hugging Face, and every
+generation strategy must produce the same greedy tokens as the naive one.
 """
 
 import pytest
 import torch
 
+from gpt2cpu import model as model_mod
 from gpt2cpu.config import TINY
 from gpt2cpu.reference import load_reference, reference_greedy, reference_logits
 from gpt2cpu.weights import load_state
-
-model_mod = pytest.importorskip("gpt2cpu.model", reason="from-scratch model not written yet")
 
 
 @pytest.fixture(scope="module")
@@ -41,8 +33,6 @@ def test_naive_generation_matches_reference(pair):
 
 
 def test_kv_cache_gives_identical_tokens(pair):
-    if not hasattr(model_mod, "generate_cached"):
-        pytest.skip("KV-cache not written yet")
     ours, _ = pair
     ids = torch.tensor([9, 2, 6])
     assert torch.equal(
