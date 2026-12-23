@@ -11,25 +11,32 @@ from gpt2cpu.stats import read_results  # noqa: E402
 
 
 def plot_latency_by_position(results_path: str | Path, out_path: str | Path) -> Path:
-    """Per-token decode latency against position, one line per variant.
+    """Time per generated token against sequence length, one line per variant.
 
     Expects rows shaped like {"variant": "naive", "per_token_ms": [..]}; rows without
-    per_token_ms are ignored. Naive generation should climb with position and the
-    KV-cache should stay roughly flat, which is the point of the chart.
+    per_token_ms are ignored. The first generated token is left out for every variant:
+    with a cache it reuses the prompt pass and costs almost nothing, without one it is
+    the prompt pass, so neither is a decode step. Naive generation should climb with
+    sequence length and the KV-cache variants should stay roughly flat.
     """
-    rows = [r for r in read_results(results_path)["rows"] if "per_token_ms" in r]
+    data = read_results(results_path)
+    rows = [r for r in data["rows"] if "per_token_ms" in r]
     if not rows:
         raise ValueError("no rows with per_token_ms in the results file")
+    prompt_len = data.get("environment", {}).get("settings", {}).get("decode_prompt_len", 0)
 
     fig, ax = plt.subplots(figsize=(7, 4), dpi=150)
     for row in rows:
-        ax.plot(range(1, len(row["per_token_ms"]) + 1), row["per_token_ms"], label=row["variant"])
-    ax.set_xlabel("Generated token position")
-    ax.set_ylabel("Latency per token (ms)")
+        ms = row["per_token_ms"][1:]
+        # Token k (from 0) is predicted from a sequence of prompt_len + k tokens.
+        x = range(prompt_len + 1, prompt_len + 1 + len(ms))
+        ax.plot(x, ms, label=row.get("label", row["variant"]), linewidth=1.5)
+    ax.set_xlabel("Sequence length when the token is generated")
+    ax.set_ylabel("Time per new token (ms)")
     ax.set_title("Time per generated token as the sequence grows")
     ax.set_ylim(bottom=0)
     ax.spines[["top", "right"]].set_visible(False)
-    ax.legend(frameon=False)
+    ax.legend(frameon=False, fontsize=8)
     fig.tight_layout()
 
     out_path = Path(out_path)
