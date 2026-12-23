@@ -2,9 +2,11 @@
 
 import argparse
 import json
-import sys
+from pathlib import Path
 
-from gpt2cpu.paths import WEIGHTS_DIR
+from gpt2cpu.paths import DATA_DIR, RESULTS_DIR, WEIGHTS_DIR
+
+VARIANT_NAMES = ["naive", "kv-cache", "int8-own", "int8-torch"]
 
 
 def _cmd_download(args: argparse.Namespace) -> None:
@@ -24,13 +26,69 @@ def _cmd_env(args: argparse.Namespace) -> None:
 
 def _cmd_generate(args: argparse.Namespace) -> None:
     from gpt2cpu import tokenizer
-    from gpt2cpu.reference import load_reference, reference_greedy
 
-    if args.variant != "reference":
-        sys.exit(f"variant {args.variant!r} is not implemented yet")
-    model = load_reference(args.weights)
-    out = reference_greedy(model, tokenizer.encode(args.prompt), args.max_new_tokens)
+    ids = tokenizer.encode(args.prompt)
+    if args.variant == "reference":
+        from gpt2cpu.reference import load_reference, reference_greedy
+
+        out = reference_greedy(load_reference(args.weights), ids, args.max_new_tokens)
+    else:
+        from gpt2cpu.config import GPT2Config
+        from gpt2cpu.variants import build
+        from gpt2cpu.weights import load_state
+
+        cfg = GPT2Config.from_hf_json(Path(args.weights) / "config.json")
+        variant, model = build(args.variant, cfg, load_state(args.weights, cfg))
+        out = variant.generate(model, ids, args.max_new_tokens)
     print(tokenizer.decode(out))
+
+
+def _cmd_bench(args: argparse.Namespace) -> None:
+    from gpt2cpu.bench import run_all
+
+    overrides = {k: v for k, v in [("runs", args.runs), ("warmup", args.warmup),
+                                    ("new_tokens", args.new_tokens)] if v is not None}  # fmt: skip
+    out = run_all(args.variants, tiny=args.tiny, weights=Path(args.weights),
+                  threads=args.threads, out_dir=Path(args.out_dir), **overrides)  # fmt: skip
+    print(f"results -> {out}")
+
+
+def _cmd_quality(args: argparse.Namespace) -> None:
+    from gpt2cpu import tokenizer
+    from gpt2cpu.config import GPT2Config
+    from gpt2cpu.quality import AGREEMENT_PROMPTS, run_quality, wikitext_ids
+    from gpt2cpu.stats import environment, write_results
+    from gpt2cpu.weights import load_state
+
+    if args.threads:
+        import torch
+
+        torch.set_num_threads(args.threads)
+    cfg = GPT2Config.from_hf_json(Path(args.weights) / "config.json")
+    state = load_state(args.weights, cfg)
+    try:
+        from gpt2cpu.reference import load_reference
+
+        reference = load_reference(args.weights)
+    except ImportError:
+        reference = None  # transformers is a dev extra
+    rows = run_quality(
+        cfg,
+        state,
+        wikitext_ids(args.wikitext),
+        [tokenizer.encode(p) for p in AGREEMENT_PROMPTS],
+        max_tokens=args.max_tokens,
+        reference=reference,
+        progress=True,
+    )
+    env = environment() | {"max_tokens": args.max_tokens, "window": 1024, "stride": 512}
+    print(f"results -> {write_results(Path(args.out_dir) / 'quality.json', rows, env)}")
+
+
+def _cmd_report(args: argparse.Namespace) -> None:
+    from gpt2cpu.report import write_report
+
+    print(write_report(Path(args.out_dir), Path(args.img_dir)))
 
 
 def _cmd_plot(args: argparse.Namespace) -> None:
@@ -52,10 +110,34 @@ def build_parser() -> argparse.ArgumentParser:
 
     p = sub.add_parser("generate", help="greedy text generation")
     p.add_argument("prompt")
-    p.add_argument("--variant", default="reference", choices=["reference"])
+    p.add_argument("--variant", default="kv-cache", choices=[*VARIANT_NAMES, "reference"])
     p.add_argument("--max-new-tokens", type=int, default=40)
     p.add_argument("--weights", default=str(WEIGHTS_DIR))
     p.set_defaults(func=_cmd_generate)
+
+    p = sub.add_parser("bench", help="time every variant, each in its own process")
+    p.add_argument("--variants", nargs="+", default=VARIANT_NAMES, choices=VARIANT_NAMES)
+    p.add_argument("--tiny", action="store_true", help="random tiny model: no download, seconds")
+    p.add_argument("--threads", type=int, help="torch threads (default: PyTorch's choice)")
+    p.add_argument("--runs", type=int)
+    p.add_argument("--warmup", type=int)
+    p.add_argument("--new-tokens", type=int)
+    p.add_argument("--weights", default=str(WEIGHTS_DIR))
+    p.add_argument("--out-dir", default=str(RESULTS_DIR))
+    p.set_defaults(func=_cmd_bench)
+
+    p = sub.add_parser("quality", help="perplexity, agreement with naive and logit error")
+    p.add_argument("--wikitext", default=str(DATA_DIR / "wikitext-2-raw-test.txt"))
+    p.add_argument("--max-tokens", type=int, help="score only the first N tokens (quick check)")
+    p.add_argument("--threads", type=int)
+    p.add_argument("--weights", default=str(WEIGHTS_DIR))
+    p.add_argument("--out-dir", default=str(RESULTS_DIR))
+    p.set_defaults(func=_cmd_quality)
+
+    p = sub.add_parser("report", help="results table and charts from the results files")
+    p.add_argument("--out-dir", default=str(RESULTS_DIR))
+    p.add_argument("--img-dir", default="docs/img")
+    p.set_defaults(func=_cmd_report)
 
     p = sub.add_parser("plot", help="draw the latency-by-position chart from a results file")
     p.add_argument("results")
