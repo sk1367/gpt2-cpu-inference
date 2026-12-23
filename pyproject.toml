@@ -25,6 +25,7 @@ dependencies = [
     "tiktoken",
     "pyarrow",
     "matplotlib",
+    "psutil",
 ]
 
 [project.optional-dependencies]

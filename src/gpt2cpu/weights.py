@@ -74,3 +74,17 @@ def load_state(path: str | Path, cfg: GPT2Config) -> dict[str, torch.Tensor]:
     if problems:
         raise ValueError("Weights do not match the config:\n  " + "\n  ".join(sorted(problems)))
     return state
+
+
+def random_state(cfg: GPT2Config, seed: int = 0) -> dict[str, torch.Tensor]:
+    """Random weights with the right names and shapes, for tests and the --tiny benchmark."""
+    gen = torch.Generator().manual_seed(seed)
+    state = {}
+    for key, shape in expected_shapes(cfg).items():
+        if key.endswith("ln_1.weight") or key.endswith("ln_2.weight") or key == "ln_f.weight":
+            state[key] = torch.ones(shape)
+        elif key.endswith(".bias"):
+            state[key] = torch.zeros(shape)
+        else:
+            state[key] = torch.randn(shape, generator=gen) * 0.02  # GPT-2's init scale
+    return state

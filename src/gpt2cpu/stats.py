@@ -63,3 +63,10 @@ def write_results(path: str | Path, rows: list[dict], env: dict | None = None) -
 
 def read_results(path: str | Path) -> dict:
     return json.loads(Path(path).read_text())
+
+
+def memory_mb() -> float:
+    """Resident memory of this process right now, in MB."""
+    import psutil
+
+    return psutil.Process().memory_info().rss / 2**20
