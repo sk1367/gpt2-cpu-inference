@@ -26,6 +26,7 @@ Requires Python 3.11+ and about 1 GB of free disk.
 git clone https://github.com/sk1367/gpt2-cpu-inference.git
 cd gpt2-cpu-inference
 python -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\activate
+python -m pip install --upgrade pip                     # older pip rejects some package names
 pip install torch --index-url https://download.pytorch.org/whl/cpu
 pip install -e ".[dev]"
 

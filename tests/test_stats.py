@@ -25,3 +25,14 @@ def test_results_round_trip(tmp_path):
     rows = [{"variant": "naive", "decode_tok_s": 12.5}]
     path = write_results(tmp_path / "r.json", rows, env={"cpu": "test"})
     assert read_results(path) == {"environment": {"cpu": "test"}, "rows": rows}
+
+
+def test_windows_11_is_named_from_its_build_number(monkeypatch):
+    import platform
+
+    from gpt2cpu import stats
+
+    monkeypatch.setattr(platform, "system", lambda: "Windows")
+    monkeypatch.setattr(platform, "release", lambda: "10")
+    monkeypatch.setattr(platform, "version", lambda: "10.0.26300")
+    assert stats.os_name() == "Windows 11 (build 26300)"

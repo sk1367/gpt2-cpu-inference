@@ -32,7 +32,8 @@ def test_reference_continues_a_known_prompt(weights_dir):
     model = load_reference(weights_dir)
     out = reference_greedy(model, tokenizer.encode("The capital of France is"), 3)
     assert tokenizer.decode(out).startswith("The capital of France is")
-    assert torch.isfinite(model(out.unsqueeze(0)).logits).all()
+    with torch.inference_mode():
+        assert torch.isfinite(model(out.unsqueeze(0)).logits).all()
 
 
 def test_from_scratch_logits_match_hf_on_real_weights(weights_dir):
@@ -44,12 +45,16 @@ def test_from_scratch_logits_match_hf_on_real_weights(weights_dir):
     cfg = GPT2Config.from_hf_json(weights_dir / "config.json")
     ours = GPT2(cfg, load_state(weights_dir, cfg))
     ids = tokenizer.encode("Running a language model on a laptop CPU is slow because")
-    diff = (ours(ids) - reference_logits(load_reference(weights_dir), ids)).abs().max()
-    assert diff < 1e-4
+    mine, ref = ours(ids), reference_logits(load_reference(weights_dir), ids)
+    # Logits reach about 150 in magnitude, so fp32 rounding alone gives absolute
+    # differences around 1e-4 (both implementations are that far from a float64 run).
+    torch.testing.assert_close(mine, ref, atol=1e-3, rtol=1e-5)
+    assert torch.equal(mine.argmax(-1), ref.argmax(-1))
 
 
-def test_all_variants_continue_the_same_prompt_sensibly(weights_dir):
+def test_fp32_variants_match_reference_greedy_text(weights_dir):
     from gpt2cpu import tokenizer
+    from gpt2cpu.reference import load_reference, reference_greedy
     from gpt2cpu.variants import VARIANTS, build
     from gpt2cpu.weights import load_state
 
@@ -59,6 +64,9 @@ def test_all_variants_continue_the_same_prompt_sensibly(weights_dir):
     outs = {}
     for name in VARIANTS:
         variant, model = build(name, cfg, state)
-        outs[name] = variant.generate(model, ids, 8)
-    assert torch.equal(outs["naive"], outs["kv-cache"])
-    assert "Paris" in tokenizer.decode(outs["kv-cache"])
+        outs[name] = variant.generate(model, ids, 20)
+    ref = reference_greedy(load_reference(weights_dir), ids, 20)
+    assert torch.equal(outs["naive"], ref)
+    assert torch.equal(outs["kv-cache"], ref)
+    for name in ("int8-own", "int8-torch"):  # int8 may drift later, but starts the same way
+        assert tokenizer.decode(outs[name]).startswith("The capital of France is")

@@ -28,15 +28,34 @@ def cpu_name() -> str:
             for line in Path("/proc/cpuinfo").read_text().splitlines():
                 if line.startswith("model name"):
                     return line.split(":", 1)[1].strip()
+        elif system == "Windows":
+            import winreg
+
+            key = winreg.OpenKey(
+                winreg.HKEY_LOCAL_MACHINE, r"HARDWARE\DESCRIPTION\System\CentralProcessor\0"
+            )
+            return winreg.QueryValueEx(key, "ProcessorNameString")[0].strip()
         elif system == "Darwin":
             out = subprocess.run(
                 ["sysctl", "-n", "machdep.cpu.brand_string"], capture_output=True, text=True
             )
             if out.stdout.strip():
                 return out.stdout.strip()
-    except OSError:
+    except (OSError, ImportError):
         pass
     return platform.processor() or "unknown"
+
+
+def os_name() -> str:
+    """OS name and version. Windows 11 still reports release "10", so use the build number."""
+    system, release = platform.system(), platform.release()
+    if system == "Windows":
+        build = int(platform.version().split(".")[-1] or 0)
+        release = "11" if build >= 22000 else release
+        return f"Windows {release} (build {build})"
+    if system == "Darwin":
+        return f"macOS {platform.mac_ver()[0]}"
+    return f"{system} {release}"
 
 
 def environment() -> dict[str, object]:
@@ -45,7 +64,7 @@ def environment() -> dict[str, object]:
         "timestamp": datetime.now(UTC).isoformat(timespec="seconds"),
         "cpu": cpu_name(),
         "cpu_count": os.cpu_count(),
-        "os": f"{platform.system()} {platform.release()}",
+        "os": os_name(),
         "python": platform.python_version(),
         "torch": torch.__version__,
         "torch_threads": torch.get_num_threads(),
