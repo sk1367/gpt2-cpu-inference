@@ -11,5 +11,5 @@ Nothing in this folder is committed apart from this file. `python -m gpt2cpu dow
 ## Notes
 
 - WikiText-2 is saved as one plain-text file (`data/raw/wikitext-2-raw-test.txt`), joined exactly as published, so perplexity is computed on the same text other GPT-2 papers use.
-- The weights are checked on load: every tensor's name and shape must match the config, or loading stops with a list of the problems.
+- The weights are checked on load. Every tensor's name and shape must match the config. If not, loading stops with a list of the problems.
 - Set `GPT2CPU_HOME` to keep downloads on another disk.

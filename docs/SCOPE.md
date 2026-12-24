@@ -6,8 +6,8 @@ How much faster and smaller does GPT-2 (124M) text generation get on an ordinary
 
 ## Who cares
 
-- Anyone running a language model locally (privacy, no API bill, offline use): latency and memory decide whether it is usable.
-- The same trade-offs (speed versus memory versus accuracy) sit behind every production inference system, so the method transfers to larger models.
+- Anyone who runs a language model locally, for example for privacy, for offline use or to avoid an API bill. Latency and memory decide whether it is usable.
+- Production inference systems have the same trade-offs between speed, memory and accuracy, so the method can also be used on larger models.
 
 ## The decision it informs
 
@@ -28,23 +28,23 @@ Every row uses the same model written from scratch in PyTorch, loaded with the o
 ## Metrics
 
 - Prefill latency (ms) at prompt lengths 16, 128 and 512.
-- Decode speed (tokens per second) generating 128 tokens, plus per-token latency against position (the main chart: naive slows down as the sequence grows, the cache does not).
+- Decode speed (tokens per second) generating 128 tokens, plus per-token latency against position. This is the main chart, as naive slows down as the sequence grows and the cache does not.
 - Memory: weight size (MB) and peak process memory (MB).
 - Quality: perplexity on the WikiText-2 test set, and greedy-token agreement with variant A over a fixed set of prompts.
-- Correctness: fp32 logits match the Hugging Face reference to within 1e-4.
+- Correctness: fp32 logits match the Hugging Face reference to within 1e-4. (This target was too strict for fp32. The README explains why.)
 
 ## Measurement rules
 
 - Fixed thread count, laptop on mains power, other apps closed.
-- 3 warm-up runs, then 10 timed runs; report the median and the interquartile range.
+- 3 warm-up runs, then 10 timed runs. Report the median and the interquartile range.
 - The benchmark writes the CPU model, OS, PyTorch version and thread count into the results file automatically.
-- Negative results are kept. If own int8 is slower than fp32 (likely, because dequantising costs time), the table says so and the README explains why.
+- Negative results are kept. The own int8 is likely to be slower than fp32, because dequantising costs time. If it is, the table says so and the README explains why.
 
 ## What done looks like
 
-1. `python -m gpt2cpu.bench` on a fresh clone reproduces the results table and chart.
+1. On a fresh clone, `python -m gpt2cpu bench`, `quality` and `report` reproduce the results table and charts.
 2. Tests pass locally and in CI (CI uses a tiny random model, so it needs no download).
-3. README meets the standard: proof at the top, honest results with limitations, decisions and failures.
+3. The README shows the main result at the top, and includes the limitations, decisions and failures.
 
 ## Out of scope
 
@@ -64,5 +64,4 @@ Training or fine-tuning, GPUs, batching, larger GPT-2 sizes (possible stretch: g
 | 3 | Baseline | From-scratch forward pass matching Hugging Face logits; naive generation; first timings |
 | 4 | Iterate | KV-cache, with tests that it gives identical tokens to naive |
 | 5 | Iterate | Own int8, PyTorch int8, perplexity |
-| 6 | Ship | Benchmark command, chart, README results, pinned (done 2026-12-23) |
-| 7 | Write-up | Results section, LinkedIn post |
+| 6 | Ship | Benchmark command, chart, README results (done 2026-12-23) |
