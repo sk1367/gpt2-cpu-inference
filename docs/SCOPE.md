@@ -64,5 +64,5 @@ Training or fine-tuning, GPUs, batching, larger GPT-2 sizes (possible stretch: g
 | 3 | Baseline | From-scratch forward pass matching Hugging Face logits; naive generation; first timings |
 | 4 | Iterate | KV-cache, with tests that it gives identical tokens to naive |
 | 5 | Iterate | Own int8, PyTorch int8, perplexity |
-| 6 | Ship | Benchmark command, chart, README results, pinned |
+| 6 | Ship | Benchmark command, chart, README results, pinned (done 2026-12-23) |
 | 7 | Write-up | Results section, LinkedIn post |
