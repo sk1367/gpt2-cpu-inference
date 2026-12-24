@@ -1,0 +1,74 @@
+{
+  "environment": {
+    "timestamp": "2026-12-23T22:45:25+00:00",
+    "cpu": "Intel(R) Core(TM) i7-1065G7 CPU @ 1.30GHz",
+    "cpu_count": 8,
+    "os": "Windows 11 (build 26300)",
+    "python": "3.11.4",
+    "torch": "2.16.0+cpu",
+    "torch_threads": 4,
+    "max_tokens": null,
+    "window": 1024,
+    "stride": 512,
+    "merged_int8-torch-pc": "2026-12-23T23:22:42+00:00"
+  },
+  "rows": [
+    {
+      "variant": "naive",
+      "label": "A. naive fp32",
+      "perplexity": 24.845060556040732,
+      "tokens_scored": 283286,
+      "max_logit_diff_vs_naive": 0.0,
+      "match_rate_vs_naive": 1.0,
+      "prompts_identical_to_naive": 10,
+      "n_prompts": 10,
+      "max_logit_diff_vs_hf": 0.000579833984375
+    },
+    {
+      "variant": "kv-cache",
+      "label": "B. KV-cache fp32",
+      "perplexity": 24.845060556040732,
+      "tokens_scored": 283286,
+      "max_logit_diff_vs_naive": 0.0,
+      "match_rate_vs_naive": 1.0,
+      "prompts_identical_to_naive": 10,
+      "n_prompts": 10
+    },
+    {
+      "variant": "int8-own",
+      "label": "C. KV-cache + own int8",
+      "perplexity": 24.864951761147964,
+      "tokens_scored": 283286,
+      "max_logit_diff_vs_naive": 26.444915771484375,
+      "match_rate_vs_naive": 0.89375,
+      "prompts_identical_to_naive": 7,
+      "n_prompts": 10
+    },
+    {
+      "variant": "int8-torch",
+      "label": "D. KV-cache + PyTorch int8",
+      "perplexity": 56.064112176197476,
+      "tokens_scored": 283286,
+      "max_logit_diff_vs_naive": 233.6953887939453,
+      "match_rate_vs_naive": 0.059375,
+      "prompts_identical_to_naive": 0,
+      "n_prompts": 10
+    },
+    {
+      "variant": "int8-torch-pc",
+      "label": "E. KV-cache + PyTorch int8, per-channel",
+      "perplexity": 37.38031972829311,
+      "tokens_scored": 283286,
+      "max_logit_diff_vs_naive": 209.1009521484375,
+      "match_rate_vs_naive": 0.08125,
+      "prompts_identical_to_naive": 0,
+      "n_prompts": 10
+    },
+    {
+      "variant": "reference",
+      "label": "Hugging Face reference",
+      "perplexity": 24.845060529275862,
+      "tokens_scored": 283286
+    }
+  ]
+}
